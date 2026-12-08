@@ -7,6 +7,16 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="lock" class="lock">
+    <div class="lock-box">
+      <h2>Acceso restringido</h2>
+      <p>El control del RX requiere la clave configurada en el firmware.</p>
+      <input id="key" type="password" placeholder="Clave" autocomplete="current-password">
+      <button id="unlock">Desbloquear control</button>
+      <button id="view_only" class="secondary">Ver solo datos</button>
+      <p id="lock_msg" class="hint"></p>
+    </div>
+  </div>
   <header>
     <h1>RX LoRa · Panel remoto</h1>
     <span id="conn" class="badge off">Desconectado</span>

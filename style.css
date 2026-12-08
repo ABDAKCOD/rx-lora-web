@@ -144,6 +144,39 @@ footer {
   text-align: center;
 }
 
+/* Candado de control */
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 26, 0.93);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lock.hidden { display: none; }
+.lock-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  width: min(380px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lock-box h2 { color: var(--accent); margin: 0; font-size: 18px; }
+.lock-box p { margin: 0; font-size: 13px; color: var(--muted); }
+.lock-box input {
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: #0a0a1a;
+  color: var(--text);
+}
+.lock-box button.secondary { background: transparent; border: 1px solid var(--border); }
+.lock-box #lock_msg.err { color: var(--err); }
+
 @media (max-width: 600px) {
   body { padding: 12px; }
   .value { font-size: 22px; }

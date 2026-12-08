@@ -14,6 +14,10 @@ const DEFAULTS = {
 
 let client = null;
 let currentBase = '';
+let cmdKey = '';
+let unlocked = false;
+let pendingUnlock = false;
+let unlockTimer = null;
 
 /* ------------------------- Configuración ------------------------- */
 
@@ -71,6 +75,11 @@ function connect() {
     appendLog('Broker y base de topics son obligatorios');
     return;
   }
+  if (base !== currentBase) {
+    unlocked = false;
+    cmdKey = '';
+    showLock('');
+  }
   currentBase = base;
 
   setConn('Conectando…', 'warn');
@@ -100,7 +109,7 @@ function connect() {
     } else if (topic === `${base}/availability`) {
       updateAvailability(text);
     } else if (topic === `${base}/ack`) {
-      appendLog('ACK RX: ' + text);
+      handleAck(text);
     }
   });
 }
@@ -169,21 +178,90 @@ function averageText(stats, label) {
   return `${label} prom: ${Number(stats.average).toFixed(2)} · mín: ${stats.min} · máx: ${stats.max}`;
 }
 
+/* ------------------------- Candado de control ------------------- */
+
+function showLock(message) {
+  $('lock').classList.remove('hidden');
+  $('lock_msg').textContent = message || '';
+}
+
+function hideLock() {
+  $('lock').classList.add('hidden');
+  $('lock_msg').textContent = '';
+}
+
+function requestUnlock() {
+  const key = $('key').value;
+  if (!key) {
+    $('lock_msg').textContent = 'Introduce la clave.';
+    return;
+  }
+  if (!client || !client.connected) {
+    $('lock_msg').textContent = 'Sin conexión MQTT todavía.';
+    return;
+  }
+  pendingUnlock = true;
+  $('lock_msg').textContent = 'Validando con el RX…';
+  client.publish(`${currentBase}/cmd`, JSON.stringify({ action: 'auth', key }), { qos: 1 });
+  clearTimeout(unlockTimer);
+  unlockTimer = setTimeout(() => {
+    if (pendingUnlock) {
+      pendingUnlock = false;
+      $('lock_msg').textContent = 'Sin respuesta del RX (¿está conectado al broker?).';
+    }
+  }, 8000);
+}
+
+function handleAck(text) {
+  appendLog('ACK RX: ' + text);
+  let d;
+  try { d = JSON.parse(text); } catch (_) { return; }
+
+  if (d.action === 'auth') {
+    pendingUnlock = false;
+    clearTimeout(unlockTimer);
+    if (d.ok) {
+      cmdKey = $('key').value;
+      unlocked = true;
+      hideLock();
+      appendLog('Control desbloqueado');
+    } else {
+      $('lock_msg').textContent = 'Clave inválida.';
+    }
+    return;
+  }
+  if (!d.ok && String(d.message || '').includes('Clave invalida')) {
+    unlocked = false;
+    cmdKey = '';
+    showLock('La clave ya no es válida; vuelve a introducirla.');
+  }
+}
+
 /* ------------------------- Órdenes ------------------------------ */
 
 function publishCmd(obj, confirmText) {
+  if (!unlocked) {
+    showLock('Introduce la clave para enviar órdenes.');
+    return;
+  }
   if (!client || !client.connected) {
     appendLog('Sin conexión MQTT; no se envió la orden');
     return;
   }
   if (confirmText && !window.confirm(confirmText)) return;
-  client.publish(`${currentBase}/cmd`, JSON.stringify(obj), { qos: 1 });
+  const payload = Object.assign({ key: cmdKey }, obj);
+  client.publish(`${currentBase}/cmd`, JSON.stringify(payload), { qos: 1 });
   appendLog('Enviado: ' + JSON.stringify(obj));
 }
 
 /* ------------------------- Eventos ------------------------------ */
 
 $('apply').addEventListener('click', connect);
+$('unlock').addEventListener('click', requestUnlock);
+$('key').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') requestUnlock();
+});
+$('view_only').addEventListener('click', hideLock);
 
 $('sample').addEventListener('click', () => publishCmd({ action: 'sample' }));
 
