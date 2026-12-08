@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RX LoRa · Panel remoto MQTT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>RX LoRa · Panel remoto</h1>
+    <span id="conn" class="badge off">Desconectado</span>
+  </header>
+
+  <details class="settings">
+    <summary>Conexión MQTT</summary>
+    <label>Broker (WebSocket)
+      <input id="broker" placeholder="wss://broker.hivemq.com:8884/mqtt">
+    </label>
+    <label>Base de topics
+      <input id="base" placeholder="rxlora/rx1">
+    </label>
+    <button id="apply">Conectar / aplicar</button>
+    <p class="hint">
+      Debe coincidir con el firmware: <code>&lt;base&gt;/status</code> (datos),
+      <code>&lt;base&gt;/cmd</code> (órdenes) y <code>&lt;base&gt;/ack</code> (respuestas).
+      La configuración se guarda en este navegador.
+    </p>
+  </details>
+
+  <main>
+    <section class="cards">
+      <article class="card"><h2>pH</h2><div class="value" id="ph">--</div><div class="sub" id="ph_sub"></div></article>
+      <article class="card"><h2>TDS (ppm)</h2><div class="value" id="tds">--</div><div class="sub" id="tds_sub"></div></article>
+      <article class="card"><h2>ORP (mV)</h2><div class="value" id="orp">--</div><div class="sub" id="orp_sub"></div></article>
+      <article class="card"><h2>Temp (°C)</h2><div class="value" id="temp">--</div><div class="sub" id="temp_sub"></div></article>
+      <article class="card"><h2>Motor</h2><div class="value" id="motor">--</div><div class="sub" id="motor_sub"></div></article>
+      <article class="card"><h2>LoRa</h2><div class="value small" id="radio">RX 0 · OK 0 · Err 0</div><div class="sub" id="radio_sub"></div></article>
+    </section>
+
+    <section class="card wide">
+      <h2>Estado</h2>
+      <p><span id="avail" class="badge off">RX sin datos</span></p>
+      <p id="link">Sin datos del RX.</p>
+      <p id="decision" class="sub"></p>
+      <p id="updated" class="sub"></p>
+    </section>
+
+    <section class="card wide">
+      <h2>Control remoto</h2>
+      <div class="controls">
+        <button id="sample">Iniciar muestreo</button>
+        <label class="inline">Riego (s)
+          <input id="irr_sec" type="number" min="1" max="21600" value="60">
+        </label>
+        <button id="irr_on" class="warn">Iniciar riego</button>
+        <button id="irr_off" class="danger">Detener riego</button>
+        <button id="sync">Sincronizar reloj</button>
+      </div>
+      <label class="check">
+        <input id="sched_enabled" type="checkbox"> Programación automática habilitada
+      </label>
+      <p class="hint">
+        Las órdenes viajan por LoRa hasta el TX: el RX responde con ACK.
+        Verifica siempre el estado físico antes de operar válvulas o bombas.
+      </p>
+    </section>
+
+    <section class="card wide">
+      <h2>Respuestas y registro</h2>
+      <pre id="log"></pre>
+    </section>
+  </main>
+
+  <footer>
+    Panel estático: puede alojarse gratis en GitHub Pages. El RX necesita
+    un broker MQTT accesible por WebSocket seguro (WSS) desde el navegador.
+  </footer>
+
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
